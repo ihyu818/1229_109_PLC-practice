@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>點到直線距離練習</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <style>
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    #studentModal, #studentModal * {
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .main-area {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      gap: 0.65rem;
+      padding: 0.55rem;
+    }
+
+    .layout-landscape .main-area {
+      grid-template-columns: 1.24fr 0.76fr;
+      grid-template-rows: 1fr;
+    }
+
+    .layout-portrait .main-area {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1.12fr 0.88fr;
+    }
+
+    .key-btn {
+      transition: transform 0.06s ease, background-color 0.1s ease;
+      touch-action: manipulation;
+    }
+    .key-btn:active {
+      transform: scale(0.95);
+    }
+
+    .slot-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.1rem;
+      height: 2rem;
+      padding: 0 0.28rem;
+      border-radius: 0.36rem;
+      border: 2px solid #475569;
+      background: #020617;
+      color: #e2e8f0;
+      font-weight: 600;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: border-color 0.12s, background-color 0.12s;
+    }
+    .slot-box.active {
+      border-color: #38bdf8;
+      background: #0c4a6e33;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+    .slot-box.correct {
+      border-color: #10b981;
+      background: #064e3b55;
+      color: #a7f3d0;
+    }
+    .slot-box.wrong {
+      border-color: #f43f5e;
+      background: #88133755;
+      color: #fecdd3;
+    }
+    .step-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 0.3rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: 0.55rem;
+      border: 1px solid #1e293b;
+      background: #0f172a;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .step-row.locked {
+      opacity: 0.34;
+      pointer-events: none;
+    }
+    .step-row.current {
+      border-color: #334155;
+      background: #1e293b66;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      gap: 0.2rem;
+    }
+    .frac-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.16rem;
+      padding: 0 0.25rem;
+    }
+    .frac-bar {
+      width: 100%;
+      height: 2px;
+      background: #94a3b8;
+      border-radius: 2px;
+    }
+    .frac-bot {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.16rem;
+      padding: 0 0.25rem;
+    }
+    .abs-bar {
+      font-size: 1.45rem;
+      line-height: 1;
+      color: #94a3b8;
+      font-weight: 300;
+    }
+    .sqrt-wrap {
+      display: inline-flex;
+      align-items: center;
+    }
+    .sqrt-sign {
+      font-size: 1.5rem;
+      line-height: 1;
+      margin-right: 1px;
+      color: #94a3b8;
+    }
+    .sqrt-body {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.16rem;
+      border-top: 2px solid #94a3b8;
+      padding: 0.16rem 0.24rem 0.04rem;
+    }
+    .katex {
+      font-size: 1.25em;
+    }
+  </style>
+</head>
+<body class="layout-landscape" id="appBody">
+  <!-- 學生資料輸入遮罩 -->
+  <div id="studentModal" class="fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-xl p-5 flex flex-col gap-3 shadow-2xl">
+      <h2 class="text-lg font-bold text-sky-400">請輸入學生資料</h2>
+
+      <label class="flex items-center gap-2.5">
+        <span class="w-12 shrink-0 text-sm font-medium text-slate-300">班級</span>
+        <input id="inpClass" type="text" inputmode="numeric" autocomplete="off" placeholder="例：109"
+          class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500" />
+      </label>
+
+      <label class="flex items-center gap-2.5">
+        <span class="w-12 shrink-0 text-sm font-medium text-slate-300">姓名</span>
+        <input id="inpName" type="text" inputmode="text" autocomplete="off" placeholder="請輸入姓名"
+          class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500" />
+      </label>
+
+      <label class="flex items-center gap-2.5">
+        <span class="w-12 shrink-0 text-sm font-medium text-slate-300">座號</span>
+        <input id="inpSeat" type="text" inputmode="numeric" autocomplete="off" placeholder="例：15"
+          class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500" />
+      </label>
+
+      <button id="startPracticeBtn" type="button"
+        class="mt-1 w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+        開始練習
+      </button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- 頂部狀態列 -->
+    <header class="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-3">
+        <h1 class="text-sm sm:text-base font-bold tracking-wide text-sky-400">點到直線距離</h1>
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-300">
+          <span class="bg-slate-800 px-2 py-0.5 rounded">完成 <b id="scoreCorrect" class="text-emerald-400">0</b></span>
+          <span class="bg-slate-800 px-2 py-0.5 rounded">總題 <b id="scoreTotal" class="text-slate-100">0</b></span>
+          <span class="bg-slate-800 px-2 py-0.5 rounded">連對 <b id="scoreStreak" class="text-amber-400">0</b></span>
+        </div>
+      </div>
+
+      <button id="layoutToggleBtn" type="button"
+        class="text-xs px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-medium">
+        切換直向
+      </button>
+    </header>
+
+    <!-- 主作業區 -->
+    <main class="main-area">
+      <!-- 左／上：題目 + 三步驟作答區 -->
+      <section class="flex flex-col justify-between bg-slate-900/90 border border-slate-800 rounded-xl p-3 min-h-0 gap-2">
+        <!-- 題目區 -->
+        <div class="flex items-center justify-center rounded-lg bg-slate-950/80 border border-slate-800 px-4 py-3 shrink-0">
+          <div id="questionMath" class="text-lg sm:text-xl font-medium text-slate-100"></div>
+        </div>
+
+        <!-- 步驟區 -->
+        <div id="stepsContainer" class="flex-1 min-h-0 flex flex-col justify-center gap-2.5">
+          <!-- 步驟 1: 代入公式（常數項自填正負號） -->
+          <div class="step-row current" id="stepRow1">
+            <span class="text-xs sm:text-sm text-slate-400 shrink-0 mr-1">d =</span>
+            <div class="frac">
+              <div class="frac-top">
+                <span class="abs-bar">|</span>
+                <span class="text-slate-300">(</span>
+                <button type="button" class="slot-box active" data-slot="s1_a"></button>
+                <span class="text-slate-300">)</span>
+                <span class="text-slate-400">·</span>
+                <span class="text-slate-300">(</span>
+                <button type="button" class="slot-box" data-slot="s1_x"></button>
+                <span class="text-slate-300">)</span>
+                <span class="text-slate-400">+</span>
+                <span class="text-slate-300">(</span>
+                <button type="button" class="slot-box" data-slot="s1_b"></button>
+                <span class="text-slate-300">)</span>
+                <span class="text-slate-400">·</span>
+                <span class="text-slate-300">(</span>
+                <button type="button" class="slot-box" data-slot="s1_y"></button>
+                <span class="text-slate-300">)</span>
+                <button type="button" class="slot-box min-w-[2.5rem]" data-slot="s1_c"></button>
+                <span class="abs-bar">|</span>
+              </div>
+              <div class="frac-bar"></div>
+              <div class="frac-bot">
+                <span class="sqrt-wrap">
+                  <span class="sqrt-sign">√</span>
+                  <span class="sqrt-body">
+                    <span>(</span>
+                    <button type="button" class="slot-box" data-slot="s1_da"></button>
+                    <span>)<sup class="text-xs text-slate-300">2</sup></span>
+                    <span class="text-slate-400">+</span>
+                    <span>(</span>
+                    <button type="button" class="slot-box" data-slot="s1_db"></button>
+                    <span>)<sup class="text-xs text-slate-300">2</sup></span>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 步驟 2: 算出分子乘法與分母平方（常數項自填正負號） -->
+          <div class="step-row locked" id="stepRow2">
+            <span class="text-xs sm:text-sm text-slate-400 shrink-0 mr-1">=</span>
+            <div class="frac">
+              <div class="frac-top">
+                <span class="abs-bar">|</span>
+                <button type="button" class="slot-box min-w-[2.4rem]" data-slot="s2_m1"></button>
+                <span class="text-slate-400">+</span>
+                <button type="button" class="slot-box min-w-[2.4rem]" data-slot="s2_m2"></button>
+                <button type="button" class="slot-box min-w-[2.5rem]" data-slot="s2_c"></button>
+                <span class="abs-bar">|</span>
+              </div>
+              <div class="frac-bar"></div>
+              <div class="frac-bot">
+                <span class="sqrt-wrap">
+                  <span class="sqrt-sign">√</span>
+                  <span class="sqrt-body">
+                    <button type="button" class="slot-box min-w-[2.3rem]" data-slot="s2_daSq"></button>
+                    <span class="text-slate-400">+</span>
+                    <button type="button" class="slot-box min-w-[2.3rem]" data-slot="s2_dbSq"></button>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 步驟 3: 算出分子絕對值內與分母根號內加總（完成） -->
+          <div class="step-row locked" id="stepRow3">
+            <span class="text-xs sm:text-sm text-slate-400 shrink-0 mr-1">=</span>
+            <div class="frac">
+              <div class="frac-top">
+                <span class="abs-bar">|</span>
+                <button type="button" class="slot-box min-w-[2.8rem]" data-slot="s3_num"></button>
+                <span class="abs-bar">|</span>
+              </div>
+              <div class="frac-bar"></div>
+              <div class="frac-bot">
+                <span class="sqrt-wrap">
+                  <span class="sqrt-sign">√</span>
+                  <span class="sqrt-body">
+                    <button type="button" class="slot-box min-w-[2.8rem]" data-slot="s3_denSq"></button>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 訊息回饋條 -->
+        <div class="h-8 shrink-0 flex items-center justify-center">
+          <div id="feedbackToast"
+            class="hidden px-3 py-1 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap">
+          </div>
+        </div>
+      </section>
+
+      <!-- 右／下：狀態提示 + 專用鍵盤（含 +、−） -->
+      <section class="flex flex-col bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-h-0">
+        <div class="shrink-0 mb-2 bg-slate-950/90 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="text-xs sm:text-sm text-sky-400 font-semibold" id="stepTitle">代入距離公式</span>
+            <span class="text-[11px] sm:text-xs text-slate-400" id="stepDesc">常數項請自行輸入 + 或 −（填對自動跳格）</span>
+          </div>
+          <div id="activeSlotPreview" class="text-xl font-mono text-amber-300 font-bold"></div>
+        </div>
+
+        <!-- 專用鍵盤 (4x5 零捲動) -->
+        <div class="flex-1 min-h-0 grid grid-cols-4 grid-rows-5 gap-1.5">
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="7">7</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="8">8</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="9">9</button>
+          <button type="button" class="key-btn rounded-lg bg-rose-900/80 hover:bg-rose-800 text-base font-semibold text-rose-100" data-action="backspace">⌫</button>
+
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="4">4</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="5">5</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="6">6</button>
+          <button type="button" class="key-btn rounded-lg bg-amber-700/80 hover:bg-amber-600 text-base font-semibold text-amber-50" data-action="clear">清除</button>
+
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="1">1</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="2">2</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold" data-key="3">3</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-700 hover:bg-slate-600 text-xl font-bold text-emerald-300" data-key="+">+</button>
+
+          <button type="button" class="key-btn rounded-lg bg-slate-700 hover:bg-slate-600 text-xl font-bold text-rose-300" data-key="-">−</button>
+          <button type="button" class="key-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-xl font-semibold col-span-3" data-key="0">0</button>
+
+          <button type="button" id="submitBtn" class="key-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-base sm:text-lg font-bold text-white col-span-4">檢查本步</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbyfxJTx6ynXlbgDkNv_9aQltqGA8mtCnH4yHgIS6jkF3tM8MC6RSMQZcEWVrsrUEwsCGA/exec";
+    const GAME_NAME = "點到直線距離";
+
+    const Logger = {
+      student: { className: "", seatNo: "", studentName: "" },
+      qStartTime: 0,
+      keyEvents: [],
+      backspaceCount: 0,
+
+      init() {
+        const saved = JSON.parse(localStorage.getItem("math_practice_student") || "null");
+        if (saved) {
+          document.getElementById("inpClass").value = saved.className || "";
+          document.getElementById("inpSeat").value = saved.seatNo || "";
+          document.getElementById("inpName").value = saved.studentName || "";
+        }
+        document.getElementById("startPracticeBtn").addEventListener("click", () => {
+          const className = document.getElementById("inpClass").value.trim();
+          const seatNo = document.getElementById("inpSeat").value.trim();
+          const studentName = document.getElementById("inpName").value.trim();
+          if (!className || !seatNo || !studentName) {
+            alert("請填寫完整班級、姓名與座號");
+            return;
+          }
+          this.student = { className, seatNo, studentName };
+          localStorage.setItem("math_practice_student", JSON.stringify(this.student));
+          document.getElementById("studentModal").classList.add("hidden");
+          this.startQuestion();
+        });
+      },
+
+      startQuestion() {
+        this.qStartTime = Date.now();
+        this.keyEvents = [];
+        this.backspaceCount = 0;
+      },
+
+      recordKey(slotId, keyLabel) {
+        if (!this.qStartTime) return;
+        const t = ((Date.now() - this.qStartTime) / 1000).toFixed(1);
+        this.keyEvents.push(`${t}s[${slotId}]:${keyLabel}`);
+        if (keyLabel === "⌫") this.backspaceCount += 1;
+      },
+
+      sendRecord(questionText, completedCount) {
+        if (!this.student.studentName || GAS_URL.includes("貼在這裡")) return;
+        const durationSec = ((Date.now() - this.qStartTime) / 1000).toFixed(1);
+        const payload = {
+          gameName: GAME_NAME,
+          className: this.student.className,
+          seatNo: this.student.seatNo,
+          studentName: this.student.studentName,
+          completedCount,
+          questionText,
+          durationSec: Number(durationSec),
+          usedBackspace: this.backspaceCount > 0,
+          backspaceCount: this.backspaceCount,
+          totalKeys: this.keyEvents.length,
+          keyLog: this.keyEvents.join(" | "),
+        };
+
+        fetch(GAS_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        }).catch(() => {});
+      }
+    };
+
+    const ALL_SLOTS = [
+      "s1_a", "s1_x", "s1_b", "s1_y", "s1_c", "s1_da", "s1_db",
+      "s2_m1", "s2_m2", "s2_c", "s2_daSq", "s2_dbSq",
+      "s3_num", "s3_denSq"
+    ];
+    const STEP_SLOTS = {
+      1: ["s1_a", "s1_x", "s1_b", "s1_y", "s1_c", "s1_da", "s1_db"],
+      2: ["s2_m1", "s2_m2", "s2_c", "s2_daSq", "s2_dbSq"],
+      3: ["s3_num", "s3_denSq"],
+    };
+
+    const state = {
+      x0: 0, y0: 0,
+      a: 3, b: 4, c: 5,
+      m1: 0, m2: 0,
+      daSq: 9, dbSq: 16,
+      rawNum: 0,
+      denSq: 25,
+
+      currentStep: 1,
+      activeSlot: "s1_a",
+      slots: {},
+      slotStatus: {},
+
+      scoreCorrect: 0,
+      scoreTotal: 0,
+      scoreStreak: 0,
+      isPortrait: false,
+      hadMistakeThisQ: false,
+    };
+
+    const dom = {
+      body: document.getElementById("appBody"),
+      layoutToggleBtn: document.getElementById("layoutToggleBtn"),
+      questionMath: document.getElementById("questionMath"),
+      feedbackToast: document.getElementById("feedbackToast"),
+      submitBtn: document.getElementById("submitBtn"),
+      stepTitle: document.getElementById("stepTitle"),
+      stepDesc: document.getElementById("stepDesc"),
+      activeSlotPreview: document.getElementById("activeSlotPreview"),
+      scoreCorrect: document.getElementById("scoreCorrect"),
+      scoreTotal: document.getElementById("scoreTotal"),
+      scoreStreak: document.getElementById("scoreStreak"),
+    };
+
+    function sampleCoordOrCoeff() {
+      if (Math.random() < 1 / 12) return 0;
+      const nonZero = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5];
+      return nonZero[Math.floor(Math.random() * nonZero.length)];
+    }
+
+    function formatLineLatex(a, b, c) {
+      const terms = [];
+      if (a !== 0) {
+        if (a === 1) terms.push("x");
+        else if (a === -1) terms.push("-x");
+        else terms.push(`${a}x`);
+      }
+      if (b !== 0) {
+        const sign = terms.length > 0 ? (b > 0 ? "+ " : "- ") : (b < 0 ? "-" : "");
+        const absB = Math.abs(b);
+        terms.push(`${sign}${absB === 1 ? "y" : absB + "y"}`);
+      }
+      if (c !== 0) {
+        const sign = terms.length > 0 ? (c > 0 ? "+ " : "- ") : (c < 0 ? "-" : "");
+        terms.push(`${sign}${Math.abs(c)}`);
+      }
+      return `${terms.join(" ")} = 0`;
+    }
+
+    function newQuestion() {
+      let a, b;
+      do {
+        a = sampleCoordOrCoeff();
+        b = sampleCoordOrCoeff();
+      } while (a === 0 && b === 0);
+
+      const c = sampleCoordOrCoeff();
+      const x0 = sampleCoordOrCoeff();
+      const y0 = sampleCoordOrCoeff();
+
+      state.x0 = x0;
+      state.y0 = y0;
+      state.a = a;
+      state.b = b;
+      state.c = c;
+      state.m1 = a * x0;
+      state.m2 = b * y0;
+      state.daSq = a * a;
+      state.dbSq = b * b;
+      state.rawNum = state.m1 + state.m2 + c;
+      state.denSq = state.daSq + state.dbSq;
+
+      state.slots = {};
+      ALL_SLOTS.forEach((id) => { state.slots[id] = ""; });
+      state.slotStatus = {};
+      state.currentStep = 1;
+      state.activeSlot = "s1_a";
+      state.hadMistakeThisQ = false;
+
+      dom.submitBtn.textContent = "檢查本步";
+      dom.submitBtn.className = "key-btn rounded-lg bg-emerald-600 hover:bg-emerald-500 text-base sm:text-lg font-bold text-white col-span-4";
+      hideFeedback();
+
+      renderQuestion();
+      renderStepsUI();
+      Logger.startQuestion();
+    }
+
+    function renderQuestion() {
+      const lineLatex = formatLineLatex(state.a, state.b, state.c);
+      const latex = `P(${state.x0},\\,${state.y0})\\quad L:\\;${lineLatex}`;
+      if (window.katex) {
+        katex.render(latex, dom.questionMath, { throwOnError: false });
+      } else {
+        dom.questionMath.textContent = `P(${state.x0}, ${state.y0})  L: ${lineLatex}`;
+      }
+    }
+
+    function renderStepsUI() {
+      for (let s = 1; s <= 3; s++) {
+        const row = document.getElementById(`stepRow${s}`);
+        row.classList.remove("locked", "current");
+        if (s > state.currentStep && state.currentStep !== 4) row.classList.add("locked");
+        if (s === state.currentStep) row.classList.add("current");
+      }
+
+      document.querySelectorAll(".slot-box").forEach((el) => {
+        const id = el.dataset.slot;
+        el.textContent = state.slots[id] || "";
+        el.classList.remove("active", "correct", "wrong");
+        if (id === state.activeSlot && state.currentStep <= 3) el.classList.add("active");
+        if (state.slotStatus[id] === "correct") el.classList.add("correct");
+        if (state.slotStatus[id] === "wrong") el.classList.add("wrong");
+      });
+
+      const titles = {
+        1: ["代入距離公式", "常數項請自填 + 或 −（填對自動跳格）"],
+        2: ["計算分子乘法與分母平方", "常數項請自填 + 或 −（0 填 +0 或 0 皆可）"],
+        3: ["計算加總", "算出絕對值內的總和與根號內的總和"],
+        4: ["完成！", "按「下一題」繼續練習"],
+      };
+      dom.stepTitle.textContent = titles[state.currentStep][0];
+      dom.stepDesc.textContent = titles[state.currentStep][1];
+      dom.activeSlotPreview.textContent = state.currentStep <= 3 ? (state.slots[state.activeSlot] || "?") : "✓";
+    }
+
+    function showFeedback(text, isCorrect) {
+      dom.feedbackToast.textContent = text;
+      dom.feedbackToast.className = isCorrect
+        ? "px-3 py-1 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap bg-emerald-900/95 text-emerald-200 border border-emerald-500/60"
+        : "px-3 py-1 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap bg-rose-900/95 text-rose-200 border border-rose-500/60";
+    }
+
+    function hideFeedback() {
+      dom.feedbackToast.className = "hidden";
+    }
+
+    function parseSignedNum(str) {
+      if (!str || str === "+" || str === "-") return NaN;
+      return parseInt(str, 10);
+    }
+
+    function matchSignedConstant(raw, expected) {
+      if (expected === 0) return raw === "0" || raw === "+0" || raw === "-0";
+      return raw === (expected > 0 ? `+${expected}` : `${expected}`);
+    }
+
+    function isSlotExactMatch(slotId) {
+      const raw = state.slots[slotId] || "";
+      const val = parseSignedNum(raw);
+
+      if (slotId === "s1_a") return val === state.a;
+      if (slotId === "s1_x") return val === state.x0;
+      if (slotId === "s1_b") return val === state.b;
+      if (slotId === "s1_y") return val === state.y0;
+      if (slotId === "s1_c") return matchSignedConstant(raw, state.c);
+      if (slotId === "s1_da") return val === state.a;
+      if (slotId === "s1_db") return val === state.b;
+
+      if (slotId === "s2_m1") return val === state.m1;
+      if (slotId === "s2_m2") return val === state.m2;
+      if (slotId === "s2_c") return matchSignedConstant(raw, state.c);
+      if (slotId === "s2_daSq") return val === state.daSq;
+      if (slotId === "s2_dbSq") return val === state.dbSq;
+
+      if (slotId === "s3_num") return val === state.rawNum;
+      if (slotId === "s3_denSq") return val === state.denSq;
+
+      return false;
+    }
+
+    function finishQuestion() {
+      state.currentStep = 4;
+      state.scoreTotal += 1;
+      if (!state.hadMistakeThisQ) {
+        state.scoreCorrect += 1;
+        state.scoreStreak += 1;
+      } else {
+        state.scoreStreak = 0;
+      }
+      dom.scoreCorrect.textContent = state.scoreCorrect;
+      dom.scoreTotal.textContent = state.scoreTotal;
+      dom.scoreStreak.textContent = state.scoreStreak;
+      dom.submitBtn.textContent = "下一題";
+      dom.submitBtn.className = "key-btn rounded-lg bg-sky-600 hover:bg-sky-500 text-base sm:text-lg font-bold text-white col-span-4";
+      showFeedback(`完成！結果為 |${state.rawNum}| / √${state.denSq}`, true);
+      renderStepsUI();
+      Logger.sendRecord(
+        `P(${state.x0},${state.y0}) L:${formatLineLatex(state.a, state.b, state.c)}`,
+        state.scoreTotal
+      );
+    }
+
+    function checkAutoAdvance(slotId) {
+      if (!isSlotExactMatch(slotId)) return;
+
+      state.slotStatus[slotId] = "correct";
+      hideFeedback();
+
+      const stepList = STEP_SLOTS[state.currentStep];
+      const idx = stepList.indexOf(slotId);
+      if (idx < stepList.length - 1) {
+        state.activeSlot = stepList[idx + 1];
+      } else if (stepList.every((id) => isSlotExactMatch(id))) {
+        if (state.currentStep < 3) {
+          state.currentStep += 1;
+          state.activeSlot = STEP_SLOTS[state.currentStep][0];
+        } else {
+          finishQuestion();
+        }
+      }
+    }
+
+    function checkCurrentStep() {
+      if (state.currentStep === 4) {
+        newQuestion();
+        return;
+      }
+
+      const stepList = STEP_SLOTS[state.currentStep];
+      let allOk = true;
+      stepList.forEach((id) => {
+        const ok = isSlotExactMatch(id);
+        state.slotStatus[id] = ok ? "correct" : "wrong";
+        if (!ok) allOk = false;
+      });
+
+      if (allOk) {
+        hideFeedback();
+        if (state.currentStep < 3) {
+          state.currentStep += 1;
+          state.activeSlot = STEP_SLOTS[state.currentStep][0];
+        } else {
+          finishQuestion();
+          return;
+        }
+      } else {
+        state.hadMistakeThisQ = true;
+        if (state.currentStep === 1) showFeedback("請檢查代入的係數、坐標與常數項的正負號", false);
+        else if (state.currentStep === 2) showFeedback("請檢查分子乘法、常數項正負號或分母平方值", false);
+        else showFeedback("請檢查分子加總或分母平方和", false);
+      }
+
+      renderStepsUI();
+    }
+
+    function stepForSlot(slotId) {
+      if (slotId.startsWith("s1_")) return 1;
+      if (slotId.startsWith("s2_")) return 2;
+      return 3;
+    }
+
+    function handleKey(key) {
+      if (state.currentStep > 3) return;
+      const curSlot = state.activeSlot;
+      const cur = state.slots[curSlot] || "";
+
+      Logger.recordKey(curSlot, key);
+
+      if (key === "+" || key === "-") {
+        if (curSlot === "s2_daSq" || curSlot === "s2_dbSq" || curSlot === "s3_denSq") return;
+        const stripped = cur.replace(/^[+-]/, "");
+        state.slots[curSlot] = cur.startsWith(key) ? stripped : key + stripped;
+      } else if (/^[0-9]$/.test(key)) {
+        if (cur.length >= 4) return;
+        state.slots[curSlot] = cur + key;
+      }
+
+      state.slotStatus[curSlot] = null;
+      checkAutoAdvance(curSlot);
+      renderStepsUI();
+    }
+
+    function handleAction(action) {
+      if (state.currentStep > 3) return;
+      const curSlot = state.activeSlot;
+      Logger.recordKey(curSlot, action === "backspace" ? "⌫" : "CLEAR");
+
+      if (action === "clear") {
+        state.slots[curSlot] = "";
+        state.slotStatus[curSlot] = null;
+        renderStepsUI();
+        return;
+      }
+
+      if (action === "backspace") {
+        const cur = state.slots[curSlot] || "";
+        if (cur.length > 0) {
+          state.slots[curSlot] = cur.slice(0, -1);
+          state.slotStatus[curSlot] = null;
+        } else {
+          const idx = ALL_SLOTS.indexOf(curSlot);
+          if (idx > 0) {
+            const prevSlot = ALL_SLOTS[idx - 1];
+            state.activeSlot = prevSlot;
+            state.currentStep = stepForSlot(prevSlot);
+            state.slots[prevSlot] = (state.slots[prevSlot] || "").slice(0, -1);
+            state.slotStatus[prevSlot] = null;
+          }
+        }
+        renderStepsUI();
+      }
+    }
+
+    document.querySelectorAll(".slot-box").forEach((el) => {
+      el.addEventListener("click", () => {
+        const id = el.dataset.slot;
+        const allowed = STEP_SLOTS[state.currentStep] || [];
+        if (allowed.includes(id)) {
+          state.activeSlot = id;
+          renderStepsUI();
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-key]").forEach((btn) => {
+      btn.addEventListener("click", () => handleKey(btn.dataset.key));
+    });
+    document.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", () => handleAction(btn.dataset.action));
+    });
+    dom.submitBtn.addEventListener("click", checkCurrentStep);
+
+    dom.layoutToggleBtn.addEventListener("click", () => {
+      state.isPortrait = !state.isPortrait;
+      dom.body.classList.toggle("layout-portrait", state.isPortrait);
+      dom.body.classList.toggle("layout-landscape", !state.isPortrait);
+      dom.layoutToggleBtn.textContent = state.isPortrait ? "切換橫向" : "切換直向";
+    });
+
+    window.addEventListener("keydown", (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || !document.getElementById("studentModal").classList.contains("hidden")) {
+        return;
+      }
+      if (e.key >= "0" && e.key <= "9") handleKey(e.key);
+      else if (e.key === "+") handleKey("+");
+      else if (e.key === "-") handleKey("-");
+      else if (e.key === "Backspace") {
+        e.preventDefault();
+        handleAction("backspace");
+      } else if (e.key === "Escape") handleAction("clear");
+      else if (e.key === "Enter") checkCurrentStep();
+      else if (e.key === "Tab" && state.currentStep <= 3) {
+        e.preventDefault();
+        const allowed = STEP_SLOTS[state.currentStep];
+        const idx = allowed.indexOf(state.activeSlot);
+        state.activeSlot = allowed[(idx + 1) % allowed.length];
+        renderStepsUI();
+      }
+    });
+
+    window.addEventListener("load", () => {
+      Logger.init();
+      newQuestion();
+    });
+  </script>
+</body>
+</html>
