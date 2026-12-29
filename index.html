@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>數學練習入口選單</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    #studentModal, #studentModal * {
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
+    }
+
+    .card-btn {
+      transition: transform 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
+      touch-action: manipulation;
+    }
+    .card-btn:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-dvh w-screen overflow-hidden">
+  <!-- 學生資料輸入／切換遮罩 -->
+  <div id="studentModal" class="fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-xl p-5 flex flex-col gap-3 shadow-2xl">
+      <h2 class="text-lg font-bold text-sky-400">請輸入學生資料</h2>
+
+      <label class="flex items-center gap-2.5">
+        <span class="w-12 shrink-0 text-sm font-medium text-slate-300">班級</span>
+        <input id="inpClass" type="text" inputmode="numeric" autocomplete="off" placeholder="例：109"
+          class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500" />
+      </label>
+
+      <label class="flex items-center gap-2.5">
+        <span class="w-12 shrink-0 text-sm font-medium text-slate-300">姓名</span>
+        <input id="inpName" type="text" inputmode="text" autocomplete="off" placeholder="請輸入姓名"
+          class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500" />
+      </label>
+
+      <label class="flex items-center gap-2.5">
+        <span class="w-12 shrink-0 text-sm font-medium text-slate-300">座號</span>
+        <input id="inpSeat" type="text" inputmode="numeric" autocomplete="off" placeholder="例：15"
+          class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500" />
+      </label>
+
+      <button id="saveStudentBtn" type="button"
+        class="mt-1 w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+        確認並進入選單
+      </button>
+    </div>
+  </div>
+
+  <!-- 頂部列 -->
+  <header class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800 shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <h1 class="text-base sm:text-lg font-bold tracking-wide text-sky-400 shrink-0">數學分步練習</h1>
+      <span id="studentBadge"
+        class="text-xs sm:text-sm px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 truncate">
+        尚未登入
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="switchStudentBtn" type="button"
+        class="text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-medium">
+        切換學生
+      </button>
+      <button id="clearStudentBtn" type="button"
+        class="text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/80 border border-slate-700 text-slate-300 hover:text-rose-100">
+        清除資料
+      </button>
+    </div>
+  </header>
+
+  <!-- 主選單區 -->
+  <main class="flex-1 min-h-0 p-4 flex flex-col justify-center max-w-4xl w-full mx-auto">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <a href="./TwoPtsDist-v2.html"
+        class="card-btn group flex flex-col justify-between rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/70 p-5 min-h-[160px]">
+        <div>
+          <div class="text-xs font-semibold text-sky-400 mb-1">單元 01</div>
+          <div class="text-lg font-bold text-slate-100 group-hover:text-sky-300">兩點間距離</div>
+          <p class="text-xs text-slate-400 mt-1.5">格子點 $[-5, 5]$，分步平方和與根式化簡</p>
+        </div>
+        <div class="text-xs text-emerald-400 font-medium mt-4">進入練習 →</div>
+      </a>
+
+      <a href="./CircStdize-v2.html"
+        class="card-btn group flex flex-col justify-between rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/70 p-5 min-h-[160px]">
+        <div>
+          <div class="text-xs font-semibold text-sky-400 mb-1">單元 02</div>
+          <div class="text-lg font-bold text-slate-100 group-hover:text-sky-300">圓的一般式配方</div>
+          <p class="text-xs text-slate-400 mt-1.5">等量公理同步配方、自填正負號、求圓心與半徑</p>
+        </div>
+        <div class="text-xs text-emerald-400 font-medium mt-4">進入練習 →</div>
+      </a>
+
+      <a href="./PtLDist-v2.html"
+        class="card-btn group flex flex-col justify-between rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/70 p-5 min-h-[160px]">
+        <div>
+          <div class="text-xs font-semibold text-sky-400 mb-1">單元 03</div>
+          <div class="text-lg font-bold text-slate-100 group-hover:text-sky-300">點到直線距離</div>
+          <p class="text-xs text-slate-400 mt-1.5">代入公式、分子乘法括號、常數項自填正負號</p>
+        </div>
+        <div class="text-xs text-emerald-400 font-medium mt-4">進入練習 →</div>
+      </a>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "math_practice_student";
+    const modal = document.getElementById("studentModal");
+    const inpClass = document.getElementById("inpClass");
+    const inpName = document.getElementById("inpName");
+    const inpSeat = document.getElementById("inpSeat");
+    const badge = document.getElementById("studentBadge");
+
+    function loadStudent() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function updateBadge(student) {
+      if (student && student.studentName) {
+        badge.textContent = `${student.className} 班｜${student.seatNo} 號｜${student.studentName}`;
+      } else {
+        badge.textContent = "尚未登入";
+      }
+    }
+
+    function openModal(prefill) {
+      inpClass.value = prefill?.className || "";
+      inpName.value = prefill?.studentName || "";
+      inpSeat.value = prefill?.seatNo || "";
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("saveStudentBtn").addEventListener("click", () => {
+      const className = inpClass.value.trim();
+      const studentName = inpName.value.trim();
+      const seatNo = inpSeat.value.trim();
+      if (!className || !studentName || !seatNo) {
+        alert("請填寫完整班級、姓名與座號");
+        return;
+      }
+      const student = { className, studentName, seatNo };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(student));
+      updateBadge(student);
+      modal.classList.add("hidden");
+    });
+
+    document.getElementById("switchStudentBtn").addEventListener("click", () => {
+      openModal(loadStudent());
+    });
+
+    document.getElementById("clearStudentBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      updateBadge(null);
+      openModal(null);
+    });
+
+    window.addEventListener("load", () => {
+      const saved = loadStudent();
+      updateBadge(saved);
+      if (!saved || !saved.studentName) {
+        openModal(null);
+      } else {
+        modal.classList.add("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
